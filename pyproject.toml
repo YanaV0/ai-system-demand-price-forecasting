@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = [
+    "B008", # Разрешаем Depends и Security в аргументах FastAPI
+    "BLE001" # Разрешаем ловить Exception для fallback
+]

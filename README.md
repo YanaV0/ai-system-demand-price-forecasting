@@ -311,14 +311,40 @@ mlflow ui
 
 ## 12. Запуск в Docker
 
- ```bash
-  pip install -r requirements-dev.txt
-  python src/make_dataset.py 
-  python src/pipeline.py 
-  python src/train.py
-  docker build -t forecast-predictor:v1.0.0 .
-  docker run -d -p 8000:8000 --name forecast-api forecast-predictor:v1.0.0
-  curl http://localhost:8000/health
-  curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
-    -d '{"sku_id":"SKU_0001","date":"2025-03-15","price":799.0,"promo":false,"stock_qty":120,"lag_7":40,"roll_mean_7":38.5}'
-  ```
+```bash
+pip install -r requirements-dev.txt
+python src/make_dataset.py
+python src/pipeline.py
+python src/train.py
+docker build -t forecast-predictor:v1.0.0 .
+docker run -d -p 8000:8000 -e APP_DEMO_TOKEN=local-test-secret --name forecast-api forecast-predictor:v1.0.0
+```
+
+
+## 13. REST API
+
+Запуск без Docker:
+
+```powershell
+$env:APP_DEMO_TOKEN="local-test-secret"
+python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
+Интерактивная документация (Swagger UI) доступна по адресу: `http://127.0.0.1:8000/docs`. Нажмите кнопку **Authorize** и введите токен `local-test-secret`.
+
+**Эндпоинты:**
+- `GET /health` — проверка работоспособности процесса.
+- `GET /ready` — проверка загрузки модели (возвращает 503, если артефакты модели отсутствуют).
+- `POST /api/v1/predict` — прогноз спроса (требуется заголовок `Authorization: Bearer <токен>`).
+
+**Статусы:**
+1. **200** — Успех. Прогноз получен (`source: "ml_model"`) или использовано резервное правило (`source: "fallback_rule"`, `degraded: true`).
+2. **401** — Нет или неверный токен (заголовок `WWW-Authenticate: Bearer`).
+3. **403** — Действие запрещено (клиент идентифицирован, но не имеет прав).
+4. **422** — Ошибка валидации входных данных (неверные типы, пропущены обязательные поля, лишние поля, NaN).
+5. **429** — Превышен лимит запросов (60 в минуту). В заголовке `Retry-After` указано время ожидания.
+6. **503** — Сервис не настроен (нет токена) или модель недоступна (на эндпоинте `/ready`).
+
+**Ограничения:**
+1. Используется один статический токен (без срока действия и ротации);
+2.  Лимитер (скользящее окно 60 сек) хранится в памяти одного процесса (сбрасывается при перезапуске). Запускать с одним worker;
+3.  При сбое модели используется простое резервное правило: `forecast_demand = roll_mean_7`.
