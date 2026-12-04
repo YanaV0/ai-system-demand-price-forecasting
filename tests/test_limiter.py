@@ -3,6 +3,7 @@ from fastapi import HTTPException
 
 from src.limiter import MemoryRateLimiter
 
+
 def make(limit=1, window=60):
     now = [0.0]
     return MemoryRateLimiter(limit, window, clock=lambda: now[0]), now

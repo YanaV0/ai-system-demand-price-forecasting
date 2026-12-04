@@ -1,12 +1,12 @@
 import math
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from time import perf_counter
 from uuid import uuid4
 
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi import Depends, FastAPI, HTTPException, Request, Security
 
 from src.limiter import MemoryRateLimiter
 from src.logger import get_json_logger
@@ -112,7 +112,7 @@ def predict(
         prediction=Prediction(forecast_demand=round(demand, 2)),
         metadata=Metadata(
             model_version=version, latency_ms=latency,
-            timestamp_utc=datetime.now(timezone.utc),
+            timestamp_utc=datetime.now(UTC),
             source=source, degraded=degraded,
         ),
     )

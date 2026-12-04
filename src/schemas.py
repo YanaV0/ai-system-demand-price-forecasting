@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+
 class ForecastRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",

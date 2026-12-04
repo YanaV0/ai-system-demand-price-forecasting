@@ -24,7 +24,7 @@ def process_request(request: ForecastRequest) -> ForecastResult:
     # 2. Если модель загрузилась, готовим признаки
     try:
         features = prepare_features(request)
-    except Exception as e: # noqa: BLE001
+    except Exception as e:
         return ForecastResult(
             forecast_demand=None,
             recommended_price=None,

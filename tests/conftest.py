@@ -5,6 +5,7 @@ from src.api import app, get_limiter, get_model
 from src.limiter import MemoryRateLimiter
 from tests.common import TOKEN, FakeModel
 
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("APP_DEMO_TOKEN", TOKEN)

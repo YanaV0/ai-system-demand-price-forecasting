@@ -1,6 +1,8 @@
 import math
+
 from src.api import app, get_model
 from tests.common import HEADERS, PAYLOAD, URL
+
 
 def _assert_fallback(r):
     assert r.status_code == 200

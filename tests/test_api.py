@@ -9,7 +9,8 @@ from src.api import app
 from src.logger import JSONFormatter
 from src.schemas import PredictionOutput
 from src.security import Client, verify_token
-from tests.common import HEADERS, PAYLOAD, TOKEN, URL, FakeModel
+from tests.common import HEADERS, PAYLOAD, URL, FakeModel
+
 
 def test_health(client):
     r = client.get("/health")

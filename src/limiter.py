@@ -5,6 +5,7 @@ from time import monotonic
 
 from fastapi import HTTPException
 
+
 class MemoryRateLimiter:
     """Учебное скользящее окно в памяти одного процесса."""
 
