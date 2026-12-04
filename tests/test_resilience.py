@@ -1,36 +1,34 @@
-import pytest
-from fastapi.testclient import TestClient
+import math
+from src.api import app, get_model
+from tests.common import HEADERS, PAYLOAD, URL
 
-from src.api import app
-from tests.test_api import PAYLOAD
-
-
-@pytest.fixture()
-def client():
-    with TestClient(app) as c:
-        yield c
+def _assert_fallback(r):
+    assert r.status_code == 200
+    body = r.json()
+    assert body["metadata"]["source"] == "fallback_rule"
+    assert body["metadata"]["degraded"] is True
+    assert body["prediction"]["forecast_demand"] == PAYLOAD["roll_mean_7"]
 
 def test_fallback_when_model_missing(client):
-    original = app.state.model
-    app.state.model = None
-    try:
-        res = client.post("/predict", json=PAYLOAD)
-        assert res.status_code == 200
-        assert res.json()["source"] == "fallback_rule"
-        assert res.json()["forecast_demand"] == PAYLOAD["roll_mean_7"]
-    finally:
-        app.state.model = original
+    app.dependency_overrides[get_model] = lambda: None
+    _assert_fallback(client.post(URL, json=PAYLOAD, headers=HEADERS))
 
 def test_fallback_when_model_raises(client):
     class Broken:
-        def predict(self, X):
+        version = "broken"
+
+        def predict_demand(self, req):
             raise RuntimeError("boom")
 
-    original = app.state.model
-    app.state.model = Broken()
-    try:
-        res = client.post("/predict", json=PAYLOAD)
-        assert res.status_code == 200
-        assert res.json()["source"] == "fallback_rule"
-    finally:
-        app.state.model = original
+    app.dependency_overrides[get_model] = lambda: Broken()
+    _assert_fallback(client.post(URL, json=PAYLOAD, headers=HEADERS))
+
+def test_fallback_when_model_returns_nan(client):
+    class Nan:
+        version = "nan"
+
+        def predict_demand(self, req):
+            return math.nan
+
+    app.dependency_overrides[get_model] = lambda: Nan()
+    _assert_fallback(client.post(URL, json=PAYLOAD, headers=HEADERS))
