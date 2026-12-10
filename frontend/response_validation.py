@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class Prediction(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
-    forecast_demand: float = Field(ge=0) # Прогноз спроса не может быть отрицательным
+    forecast_demand: float = Field(ge=0)
 
 class Metadata(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
