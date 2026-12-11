@@ -57,3 +57,33 @@ def test_model_failure_triggers_fallback():
         assert result.needs_human_review is True
         assert result.forecast_demand is not None
         assert "Модель недоступна" in result.review_reason
+
+HISTORY = [20.0] * 14
+ 
+def make_request(**changes):
+    data = dict(sku_id="SKU-123", horizon_days=14, current_price=1000.0,
+                history=HISTORY, promo=False)
+    data.update(changes)
+    return ForecastRequest(**data)
+ 
+# 5. Другой валидный вход даёт другой прогноз (модель не выдаёт константу)
+def test_different_valid_input_gives_different_forecast():
+    a = process_request(make_request(history=[10.0] * 14))
+    b = process_request(make_request(history=[50.0] * 14))
+    assert a.forecast_demand != b.forecast_demand
+ 
+# 6. Границы горизонта: 7 и 30 допустимы, 6 и 31 нет
+@pytest.mark.parametrize("days", [7, 30])
+def test_horizon_boundaries_valid(days):
+    assert process_request(make_request(horizon_days=days)).stale is False
+ 
+@pytest.mark.parametrize("days", [6, 31])
+def test_horizon_out_of_bounds(days):
+    with pytest.raises(ValidationError):
+        make_request(horizon_days=days)
+ 
+# 7. Граница длины истории: 14 допустимо, 13 нет
+def test_history_length_boundary():
+    assert make_request(history=[1.0] * 14)
+    with pytest.raises(ValidationError):
+        make_request(history=[1.0] * 13)

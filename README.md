@@ -1,6 +1,6 @@
 ## ai-system-demand-price-forecasting
 
-# AI-система прогнозирования спроса и цен (Demand \& Price Forecasting)
+# AI-система прогнозирования спроса и цен (Demand & Price Forecasting)
 
  ![CI](https://github.com/YanaV0/ai-system-demand-price-forecasting/actions/workflows/ml-ci-cd.yml/badge.svg)
 
@@ -81,20 +81,13 @@
 ## 5. Контекстная диаграмма (C4 Level 1: System Context)
 
 ```mermaid
-
 flowchart LR
-
-   Planner\[Планировщик / Категорийный менеджер] -->|HTTPS: запрос прогноза| System\[AI-Система прогноза спроса и цен]
-
+   Planner[Планировщик / Категорийный менеджер] -->|HTTPS: запрос прогноза| System[AI-Система прогноза спроса и цен]
    System -->|JSON/CSV: прогноз и цена| Planner
-
-   System -->|Чтение истории продаж| ERP\[(ERP / 1С / Склад)]
-
+   System -->|Чтение истории продаж| ERP[(ERP / 1С / Склад)]
    System -->|Экспорт витрин прогноза| ERP
-
-   System -->|Алерты о сезонных аномалиях| Alert\[Telegram / Email]
-
-   System -.->|Метрики Prometheus| Prom\[Prometheus]
+   System -->|Алерты о сезонных аномалиях| Alert[Telegram / Email]
+   System -.->|Метрики Prometheus| Prom[Prometheus]
 ```
 
 
@@ -294,17 +287,18 @@ git clone https://github.com/YanaV0/ai-system-demand-price-forecasting.git
 cd ai-system-demand-price-forecasting
 ```
 **2. Создание и активация виртуального окружения**
-```bach
+```powershell
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
 ```
-**3. Запуск конвейера подготовки данных**
-```bach
+**3. Подготовка данных и обучение модели**
+```bash
+python src/make_dataset.py
 dvc repro
 ```
 **4. Просмотр результатов в MLflow**
-```bach
+```bash
 mlflow ui
 ```
 
@@ -347,4 +341,44 @@ python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
 **Ограничения:**
 1. Используется один статический токен (без срока действия и ротации);
 2.  Лимитер (скользящее окно 60 сек) хранится в памяти одного процесса (сбрасывается при перезапуске). Запускать с одним worker;
-3.  При сбое модели используется простое резервное правило: `forecast_demand = roll_mean_7`.
+3. Квота считает запросы, прошедшие проверку доступа, включая запросы с неверным телом.
+4. Лимит не ограничивает число одновременных расчётов и не заменяет защиту от DDoS.
+5. Резервное правило наивно (среднее за 7 дней) и использует `roll_mean_7`, который передаёт клиент.
+6. Признаки `lag_7` и `roll_mean_7` клиент вычисляет сам; ошибка в них даёт ошибочный прогноз.
+7. Модель обучена на синтетических данных; TLS в сервисе не настроен, токен передаётся по HTTP только в локальном окружении.
+
+
+## 14. Пользовательский интерфейс
+ 
+**Запуск (два терминала, в каждом задайте свои переменные):**
+ 
+```powershell
+$env:APP_DEMO_TOKEN="local-test-secret"
+python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
+python -m venv .venv-ui
+.venv-ui\Scripts\Activate.ps1
+pip install -r frontend/requirements.txt
+$env:API_URL="http://127.0.0.1:8000"
+$env:API_TOKEN="local-test-secret"
+python -m streamlit run frontend/app.py
+```
+ 
+`API_TOKEN` должен совпадать с `APP_DEMO_TOKEN`, но это две переменные разных приложений. Реальные значения не публикуйте.
+ 
+**Пример ввода:** `SKU_0001`, цена 799, акции нет, остаток 120, `lag_7` 40, `roll_mean_7` 38.5.
+ 
+**Что показывает интерфейс:** прогноз, источник (`ml_model` или `fallback_rule`), версию модели, `trace_id`, время и длительность на сервере. Резервный режим выделен предупреждением и подписью «не модель». При ошибке (401, 403, 422, 429, 503, таймаут, недоступность, нарушение контракта) результат не показывается, а старый успешный ответ не подставляется.
+ 
+**Таймауты:** `timeout=(3, 10)` секунд (соединение, чтение); автоматических повторов нет. Таймаут клиента не останавливает расчёт на сервере.
+ 
+**История и CSV:** хранится только в сеансе (последние 100 обращений), очищается кнопкой. Токен в историю и CSV не попадает.
+ 
+**Тесты клиента** (без реального сервера, с подменой `requests.post`):
+ 
+```powershell
+python -m pytest tests_frontend -q
+```
+ 
+**Проверенные версии:** вставьте из `frontend/requirements.txt`.
+ 
+**Ограничения:** история временная; SKU проверяется по формату `SKU_0001`, а не по списку известных товаров; клиентская копия контракта (`response_validation.py`) должна обновляться вместе с сервером.

@@ -6,3 +6,6 @@ ignore = [
     "B008", # Разрешаем Depends и Security в аргументах FastAPI
     "BLE001" # Разрешаем ловить Exception для fallback
 ]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "frontend"]

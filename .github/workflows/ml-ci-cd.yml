@@ -33,6 +33,9 @@ jobs:
       - name: Тесты (pytest)
         run: python -m pytest tests/ -v --ignore=tests/test_container.py
 
+      - name: Тесты клиентского слоя
+        run: python -m pytest tests_frontend -q
+
       - name: Сборка Docker-образа
         run: docker build -t forecast-predictor:${{ github.sha }} .
 
