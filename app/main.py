@@ -1,11 +1,11 @@
-"""Точка входа FastAPI-приложения (заглушка для ЛР-2)."""
-
 from fastapi import FastAPI
+from app.api import router as api_router
 
 app = FastAPI(title="Demand & Price Forecasting API", version="1.0.0")
 
+# Вот здесь мы убрали .router
+app.include_router(api_router, prefix="/api/v1")
 
 @app.get("/health")
-def health() -> dict:
-    """Проверка состояния сервиса."""
-    return {"status": "healthy", "model_loaded": False, "model_version": "0.0.0"}
+def health():
+    return {"status": "ok"}
