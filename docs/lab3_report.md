@@ -88,7 +88,7 @@
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 py -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
@@ -111,7 +111,7 @@ python -m pytest -q
 
 - Ожидание: прогноз спроса отличается от Теста 1 (модель не выдает константу)
 
-- Результат: Пройден (модель выдала 103.5)
+- Результат: Пройден
 
 **Тест 3. Неверный вход → ошибка**
 
@@ -122,8 +122,6 @@ python -m pytest -q
 - Результат: Пройден
 
 **Тест 4. Сбой модели → без ложного успеха**
-
-- Вход: вызов без предварительного `load()`
 
 - Ожидание: `stale=True`, `needs_human_review=True`, использован fallback
 
