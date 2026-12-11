@@ -61,8 +61,8 @@ def test_model_failure_triggers_fallback():
 HISTORY = [20.0] * 14
  
 def make_request(**changes):
-    data = dict(sku_id="SKU-123", horizon_days=14, current_price=1000.0,
-                history=HISTORY, promo=False)
+    data = {"sku_id": "SKU-123", "horizon_days": 14, "current_price": 1000.0,
+            "history": HISTORY, "promo": False}
     data.update(changes)
     return ForecastRequest(**data)
  
