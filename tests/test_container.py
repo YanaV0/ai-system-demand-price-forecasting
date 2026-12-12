@@ -21,6 +21,8 @@ def test_container_predict_uses_real_model():
     body = r.json()
     assert body["metadata"]["source"] == "ml_model"
     assert body["prediction"]["forecast_demand"] >= 0
+    assert body["metadata"]["price_source"] == "ml_model"
+    assert body["prediction"]["forecast_price"] > 0
 
 def test_container_requires_token():
     assert requests.post(f"{BASE}/api/v1/predict", json=PAYLOAD).status_code == 401

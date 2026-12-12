@@ -1,2 +1,4 @@
 /train.parquet
 /test.parquet
+/price_train.parquet
+/price_test.parquet

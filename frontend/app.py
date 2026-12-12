@@ -59,13 +59,19 @@ if submitted:
         else:
             p, m = result.prediction, result.metadata
             if m.degraded:
-                st.warning("Резервный режим: модель не использовалась. Нужна дополнительная проверка.")
-                st.metric("Оценка резервного правила (не модель), шт.", f"{p.forecast_demand:.2f}")
+                st.warning("Резервный режим: часть результата получена без модели. Нужна дополнительная проверка.")
             else:
                 st.success("Прогноз получен от модели.")
-                st.metric("Прогноз спроса, шт.", f"{p.forecast_demand:.2f}")
+            demand_ok, price_ok = m.source == "ml_model", m.price_source == "ml_model"
+            col_demand, col_price = st.columns(2)
+            col_demand.metric(
+                "Прогноз спроса, шт." if demand_ok else "Оценка резервного правила (не модель), шт.",
+                f"{p.forecast_demand:.2f}")
+            col_price.metric(
+                "Прогноз цены, руб." if price_ok else "Резервная оценка (цена из запроса, не модель), руб.",
+                f"{p.forecast_price:.2f}")
  
-            st.write("Источник:", m.source, "| Версия модели:", m.model_version)
+            st.write("Источник спроса:", m.source, "| Источник цены:", m.price_source, "| Версия модели:", m.model_version)
             st.write("ID обращения (trace_id):", str(result.trace_id))
             st.write("Время ответа сервера:", m.timestamp_utc.isoformat())
             st.write("Длительность на сервере, мс:", m.latency_ms)
@@ -73,7 +79,9 @@ if submitted:
             row.update(
                 status="degraded" if m.degraded else "success",
                 forecast_demand=p.forecast_demand,
+                forecast_price=p.forecast_price,
                 source=m.source,
+                price_source=m.price_source,
                 model_version=m.model_version,
                 trace_id=str(result.trace_id),
                 server_ms=m.latency_ms,

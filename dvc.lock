@@ -9,12 +9,16 @@ stages:
       size: 141343
     - path: src/contracts.py
       hash: md5
-      md5: 9b8b8d4dff10945cc1d1b2ef4db2b47a
-      size: 513
+      md5: 94ad52147293c13757ee4fd5e5c6df8f
+      size: 512
     - path: src/pipeline.py
       hash: md5
-      md5: 9e67ac8abe1723dc52d5eafa63d26d13
-      size: 3003
+      md5: b325d7851f3b35ddb778e7321b2a523e
+      size: 3314
+    - path: src/price_model.py
+      hash: md5
+      md5: 024b102298b4036c603cf38e32985fb7
+      size: 1276
     params:
       params.yaml:
         prepare:
@@ -24,6 +28,14 @@ stages:
       hash: md5
       md5: d0b6326b955f3b6f84012af02f893718
       size: 3729
+    - path: data/processed/price_test.parquet
+      hash: md5
+      md5: a2f0b66e76ba67f90aa9ee5445c8b2c4
+      size: 8124
+    - path: data/processed/price_train.parquet
+      hash: md5
+      md5: a5e69486132ba2c7b7d8c74a4f8aa97b
+      size: 22071
     - path: data/processed/test.parquet
       hash: md5
       md5: f6fa2f00a4c537ee788a51945238c531
@@ -39,6 +51,14 @@ stages:
   train:
     cmd: python src/train.py
     deps:
+    - path: data/processed/price_test.parquet
+      hash: md5
+      md5: a2f0b66e76ba67f90aa9ee5445c8b2c4
+      size: 8124
+    - path: data/processed/price_train.parquet
+      hash: md5
+      md5: a5e69486132ba2c7b7d8c74a4f8aa97b
+      size: 22071
     - path: data/processed/test.parquet
       hash: md5
       md5: f6fa2f00a4c537ee788a51945238c531
@@ -47,22 +67,34 @@ stages:
       hash: md5
       md5: dbe651f185888dc0f7005db890916ce8
       size: 67673
+    - path: src/price_model.py
+      hash: md5
+      md5: 024b102298b4036c603cf38e32985fb7
+      size: 1276
     - path: src/train.py
       hash: md5
-      md5: 0b19c5120cfc1b1aaa30e24b684145e5
-      size: 1054
+      md5: 03bf1be6ff5f0d959a106d80f00fc2e0
+      size: 2036
     params:
       params.yaml:
         train:
           n_estimators: 200
           max_depth: 10
           random_state: 42
+        train_price:
+          n_estimators: 100
+          max_depth: 8
+          random_state: 42
     outs:
     - path: models/model.joblib
       hash: md5
       md5: 125351a8bf6e3e7a5a5fe25067dc8f30
       size: 13451265
+    - path: models/price_model.joblib
+      hash: md5
+      md5: 077af79a5feb48ea1095f38a53afff8a
+      size: 2159322
     - path: reports/metrics.json
       hash: md5
-      md5: 89246d8cff6ea2e23005ef6921beb8e6
-      size: 98
+      md5: 289fb0fd0d21fbc8e220fb3c555d238b
+      size: 260

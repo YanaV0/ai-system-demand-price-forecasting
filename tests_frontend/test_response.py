@@ -6,11 +6,11 @@ from response_validation import ApiResponse
 BODY = {
     "trace_id": "5c9d4220-f74d-4bd2-9540-1b6a8c1b9c74",
     "sku_id": "SKU_0001",
-    "prediction": {"forecast_demand": 42.41},
+    "prediction": {"forecast_demand": 42.41, "forecast_price": 812.5},
     "metadata": {
         "model_version": "test-only", "latency_ms": 20.6,
         "timestamp_utc": "2026-12-04T15:52:57Z",
-        "source": "ml_model", "degraded": False,
+        "source": "ml_model", "price_source": "ml_model", "degraded": False,
     },
 }
  
@@ -31,7 +31,7 @@ def test_valid_model_response():
  
  
 def test_valid_fallback_response():
-    body = changed(metadata__source="fallback_rule", metadata__degraded=True)
+    body = changed(metadata__source="fallback_rule", metadata__price_source="fallback_rule", metadata__degraded=True)
     assert ApiResponse.model_validate(body).metadata.degraded is True
  
  
