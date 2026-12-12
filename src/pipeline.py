@@ -11,6 +11,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from contracts import RawSalesSchema
+from price_model import PRICE_FEATURES, PRICE_TARGET
 
 RAW = Path("data/raw/sales.csv")
 OUT = Path("data/processed")
@@ -58,6 +59,9 @@ def main():
     train_out.to_parquet(OUT / "train.parquet", index=False)
     test_out.to_parquet(OUT / "test.parquet", index=False)
     joblib.dump(preprocessor, ART / "preprocessor.joblib")
+    price_cols = PRICE_FEATURES + [PRICE_TARGET]
+    train_df[price_cols].to_parquet(OUT / "price_train.parquet", index=False)
+    test_df[price_cols].to_parquet(OUT / "price_test.parquet", index=False)
  
     report = {"raw_rows": len(raw), "clean_rows": len(clean),
               "train_rows": len(train_out), "test_rows": len(test_out),

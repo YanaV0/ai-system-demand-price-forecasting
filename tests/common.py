@@ -10,3 +10,6 @@ class FakeModel:
 
     def predict_demand(self, req):
         return 42.0
+        
+    def predict_price(self, req):
+        return 800.0

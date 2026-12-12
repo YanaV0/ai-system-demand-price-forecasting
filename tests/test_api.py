@@ -40,6 +40,8 @@ def test_success_matches_contract(client):
     body = r.json()
     PredictionOutput.model_validate(body)
     assert body["prediction"]["forecast_demand"] == 42.0
+    assert body["prediction"]["forecast_price"] == 800.0
+    assert body["metadata"]["price_source"] == "ml_model"
     assert body["metadata"]["source"] == "ml_model"
     assert body["metadata"]["degraded"] is False
     assert body["metadata"]["model_version"] == "test-only"

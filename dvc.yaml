@@ -4,12 +4,15 @@ stages:
     deps:
       - src/pipeline.py
       - src/contracts.py
+      - src/price_model.py
       - data/raw/sales.csv
     params:
       - prepare
     outs:
       - data/processed/train.parquet
       - data/processed/test.parquet
+      - data/processed/price_train.parquet
+      - data/processed/price_test.parquet
       - artifacts/preprocessor.joblib
     metrics:
       - data/processed/validation_report.json:
@@ -18,12 +21,17 @@ stages:
     cmd: python src/train.py
     deps:
       - src/train.py
+      - src/price_model.py
       - data/processed/train.parquet
       - data/processed/test.parquet
+      - data/processed/price_train.parquet
+      - data/processed/price_test.parquet
     params:
       - train
+      - train_price
     outs:
       - models/model.joblib
+      - models/price_model.joblib
     metrics:
       - reports/metrics.json:
           cache: false

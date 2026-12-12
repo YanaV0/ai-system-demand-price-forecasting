@@ -14,7 +14,7 @@ from src.model_adapter import ModelAdapter
 from src.schemas import ForecastRequest, Metadata, Prediction, PredictionOutput
 from src.security import Client, require_predict
 
-MODEL_VERSION = "v1.0.0"
+MODEL_VERSION = "v1.1.0"
 logger = get_json_logger("forecast_api")
 
 @asynccontextmanager
@@ -95,24 +95,36 @@ def predict(
             raise ValueError("Некорректный результат модели")
         version = model.version
     except Exception as exc:
-        # Явный резервный режим: наивный прогноз = среднее за 7 дней
         source, degraded, error = "fallback_rule", True, str(exc)
         demand = float(req.roll_mean_7)
+    
+    price_source, price_error = "ml_model", None
+    try:
+        if model is None:
+            raise RuntimeError("Модель не загружена")
+        price = float(model.predict_price(req))
+        if not math.isfinite(price) or price <= 0:
+            raise ValueError("Некорректный прогноз цены")
+    except Exception as exc:
+        price_source, price_error = "fallback_rule", str(exc)
+        price = float(req.price)
+    degraded = degraded or price_source == "fallback_rule"
 
     latency = round((perf_counter() - started) * 1000, 2)
     logger.info("inference", extra={"extra_data": {
         "trace_id": str(trace_id), "client_id": client.client_id,
         "sku_id": req.sku_id, "forecast_demand": round(demand, 2),
-        "source": source, "degraded": degraded, "error": error,
+        "forecast_price": round(price, 2), "source": source, "price_source": price_source,
+        "degraded": degraded, "error": error, "price_error": price_error,
         "model_version": version, "latency_ms": latency}})
 
     return PredictionOutput(
         trace_id=trace_id,
         sku_id=req.sku_id,
-        prediction=Prediction(forecast_demand=round(demand, 2)),
+        prediction=Prediction(forecast_demand=round(demand, 2), forecast_price=round(price, 2)),
         metadata=Metadata(
             model_version=version, latency_ms=latency,
             timestamp_utc=datetime.now(UTC),
-            source=source, degraded=degraded,
+            source=source, price_source=price_source, degraded=degraded,
         ),
     )
